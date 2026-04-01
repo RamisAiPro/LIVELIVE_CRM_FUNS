@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { mockLocations, mockUsers } from '@/data/mock-data';
-import { Plus, X, GripVertical } from 'lucide-react';
+import { Plus, X, GripVertical, Pipette } from 'lucide-react';
 
 interface LocationItem {
   id: string;
@@ -20,11 +20,196 @@ const initialLocations: LocationItem[] = [
   { id: 'loc-4', name: 'Екатеринбург', phone: '+79876543210', address: 'Тест', color: '#FF0000', is_active: true },
 ];
 
+/* ─── Color Picker Component (matches screenshot) ─── */
+function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [hue, setHue] = useState(160);
+  const [sat, setSat] = useState(75);
+  const [light, setLight] = useState(50);
+  const paletteRef = useRef<HTMLCanvasElement>(null);
+  const hueRef = useRef<HTMLCanvasElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // Sync from external hex on mount
+  useEffect(() => {
+    const r = parseInt(value.slice(1, 3), 16) / 255;
+    const g = parseInt(value.slice(3, 5), 16) / 255;
+    const b = parseInt(value.slice(5, 7), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0;
+    const l = (max + min) / 2;
+    const d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+      else if (max === g) h = ((b - r) / d + 2) * 60;
+      else h = ((r - g) / d + 4) * 60;
+    }
+    setHue(Math.round(h));
+    setSat(Math.round(s * 100));
+    setLight(Math.round(l * 100));
+  }, []);
+
+  // Close on outside click
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  // Draw palette (saturation-lightness)
+  useEffect(() => {
+    if (!open) return;
+    const c = paletteRef.current;
+    if (!c) return;
+    const ctx = c.getContext('2d')!;
+    const w = c.width, h = c.height;
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        const s = (x / w) * 100;
+        const l = 100 - (y / h) * 100;
+        ctx.fillStyle = `hsl(${hue}, ${s}%, ${l}%)`;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }, [open, hue]);
+
+  // Draw hue bar
+  useEffect(() => {
+    if (!open) return;
+    const c = hueRef.current;
+    if (!c) return;
+    const ctx = c.getContext('2d')!;
+    const w = c.width;
+    for (let x = 0; x < w; x++) {
+      ctx.fillStyle = `hsl(${(x / w) * 360}, 100%, 50%)`;
+      ctx.fillRect(x, 0, 1, c.height);
+    }
+  }, [open]);
+
+  const hslToHex = useCallback((h: number, s: number, l: number) => {
+    s /= 100; l /= 100;
+    const k = (n: number) => (n + h / 30) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n: number) => l - a * Math.max(Math.min(k(n) - 3, 9 - k(n), 1), -1);
+    const toHex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+    return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+  }, []);
+
+  const applyColor = useCallback((h: number, s: number, l: number) => {
+    setHue(h); setSat(s); setLight(l);
+    onChange(hslToHex(h, s, l));
+  }, [onChange, hslToHex]);
+
+  const handlePaletteClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const s = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+    const l = Math.round(100 - ((e.clientY - rect.top) / rect.height) * 100);
+    applyColor(hue, Math.max(0, Math.min(100, s)), Math.max(0, Math.min(100, l)));
+  };
+
+  const handleHueClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const h = Math.round(((e.clientX - rect.left) / rect.width) * 360);
+    applyColor(Math.max(0, Math.min(360, h)), sat, light);
+  };
+
+  const rgb = (() => {
+    const hex = hslToHex(hue, sat, light);
+    return {
+      r: parseInt(hex.slice(1, 3), 16),
+      g: parseInt(hex.slice(3, 5), 16),
+      b: parseInt(hex.slice(5, 7), 16),
+    };
+  })();
+
+  return (
+    <div className="relative" ref={wrapRef}>
+      <div className="flex items-center gap-1">
+        <div
+          className="w-10 h-8 rounded border cursor-pointer"
+          style={{ backgroundColor: value }}
+          onClick={() => setOpen(!open)}
+        />
+        <input
+          className="w-[72px] border rounded px-2 py-1.5 text-xs bg-background font-mono"
+          value={value}
+          onChange={e => {
+            if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) onChange(e.target.value);
+            else onChange(e.target.value);
+          }}
+        />
+      </div>
+      {open && (
+        <div className="absolute top-10 left-0 z-50 bg-popover border rounded-lg shadow-xl p-3 space-y-2" style={{ width: 240 }}>
+          {/* Palette */}
+          <canvas
+            ref={paletteRef}
+            width={210}
+            height={130}
+            className="w-full h-[130px] rounded cursor-crosshair"
+            onClick={handlePaletteClick}
+          />
+          {/* Hue + preview row */}
+          <div className="flex items-center gap-2">
+            <Pipette size={14} className="text-muted-foreground flex-shrink-0" />
+            <div
+              className="w-7 h-7 rounded-full border flex-shrink-0"
+              style={{ backgroundColor: value }}
+            />
+            <canvas
+              ref={hueRef}
+              width={160}
+              height={12}
+              className="flex-1 h-3 rounded cursor-pointer"
+              onClick={handleHueClick}
+            />
+          </div>
+          {/* RGB inputs */}
+          <div className="flex items-center gap-1 text-xs">
+            <div className="flex-1">
+              <input
+                className="w-full border rounded px-1.5 py-1 text-center bg-background"
+                value={rgb.r}
+                readOnly
+              />
+              <div className="text-center text-[10px] text-muted-foreground mt-0.5">R</div>
+            </div>
+            <div className="flex-1">
+              <input
+                className="w-full border rounded px-1.5 py-1 text-center bg-background"
+                value={rgb.g}
+                readOnly
+              />
+              <div className="text-center text-[10px] text-muted-foreground mt-0.5">G</div>
+            </div>
+            <div className="flex-1">
+              <input
+                className="w-full border rounded px-1.5 py-1 text-center bg-background"
+                value={rgb.b}
+                readOnly
+              />
+              <div className="text-center text-[10px] text-muted-foreground mt-0.5">B</div>
+            </div>
+            <div className="text-muted-foreground ml-1">°</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function SettingsLocations() {
   const [locations, setLocations] = useState<LocationItem[]>(initialLocations);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newColor, setNewColor] = useState('#2db499');
+  const [newAddress, setNewAddress] = useState('');
 
   const selected = locations.find(l => l.id === selectedId) ?? null;
 
@@ -37,13 +222,16 @@ export default function SettingsLocations() {
     const loc: LocationItem = {
       id: `loc-${Date.now()}`,
       name: newName.trim(),
-      phone: '',
-      address: '',
-      color: PRESET_COLORS[locations.length % PRESET_COLORS.length],
+      phone: newPhone.trim(),
+      address: newAddress.trim(),
+      color: newColor,
       is_active: true,
     };
     setLocations(prev => [...prev, loc]);
     setNewName('');
+    setNewPhone('');
+    setNewColor('#2db499');
+    setNewAddress('');
     setShowCreate(false);
     setSelectedId(loc.id);
   };
@@ -65,24 +253,54 @@ export default function SettingsLocations() {
         </div>
 
         {showCreate && (
-          <div className="border rounded-lg p-4 mb-4 bg-card max-w-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Новая локация</h3>
-              <button onClick={() => setShowCreate(false)}><X size={16} className="text-muted-foreground" /></button>
-            </div>
+          <div className="border rounded-lg p-5 mb-4 bg-card max-w-lg space-y-4">
+            <h3 className="text-base font-semibold">Новая локация</h3>
+
+            {/* Name (city) */}
             <div>
-              <label className="text-xs text-muted-foreground">Название</label>
+              <label className="text-xs text-muted-foreground">Название (город)</label>
               <input
-                className="w-full border rounded px-3 py-1.5 text-sm bg-background mt-1"
-                placeholder="Название локации"
+                className="w-full border rounded px-3 py-2 text-sm bg-background mt-1"
+                placeholder="Например: Краснодар"
                 value={newName}
                 onChange={e => setNewName(e.target.value)}
+              />
+            </div>
+
+            {/* Phone + Color */}
+            <div className="grid grid-cols-[1fr_auto] gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground">Телефон</label>
+                <input
+                  className="w-full border rounded px-3 py-2 text-sm bg-background mt-1"
+                  placeholder="+7 (XXX) XXX-XX-XX"
+                  value={newPhone}
+                  onChange={e => setNewPhone(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Цвет</label>
+                <div className="mt-1">
+                  <ColorPicker value={newColor} onChange={setNewColor} />
+                </div>
+              </div>
+            </div>
+
+            {/* Address */}
+            <div>
+              <label className="text-xs text-muted-foreground">Адрес</label>
+              <input
+                className="w-full border rounded px-3 py-2 text-sm bg-background mt-1"
+                placeholder="Введите адрес"
+                value={newAddress}
+                onChange={e => setNewAddress(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleCreate()}
               />
             </div>
-            <div className="flex gap-2">
-              <button onClick={handleCreate} className="bg-primary text-primary-foreground px-4 py-1.5 rounded text-sm font-medium">Создать</button>
-              <button onClick={() => setShowCreate(false)} className="border px-4 py-1.5 rounded text-sm">Отмена</button>
+
+            <div className="flex gap-2 pt-1">
+              <button onClick={handleCreate} className="bg-primary text-primary-foreground px-5 py-2 rounded text-sm font-medium hover:bg-primary/90">Создать</button>
+              <button onClick={() => { setShowCreate(false); setNewName(''); setNewPhone(''); setNewColor('#2db499'); setNewAddress(''); }} className="border px-5 py-2 rounded text-sm hover:bg-muted">Отмена</button>
             </div>
           </div>
         )}
@@ -150,18 +368,8 @@ export default function SettingsLocations() {
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Цвет</label>
-              <div className="flex items-center gap-1 mt-1">
-                <input
-                  type="color"
-                  value={selected.color}
-                  onChange={e => updateLocation(selected.id, { color: e.target.value })}
-                  className="w-8 h-8 border rounded cursor-pointer p-0"
-                />
-                <input
-                  className="w-[72px] border rounded px-2 py-1.5 text-xs bg-background font-mono"
-                  value={selected.color}
-                  onChange={e => updateLocation(selected.id, { color: e.target.value })}
-                />
+              <div className="mt-1">
+                <ColorPicker value={selected.color} onChange={c => updateLocation(selected.id, { color: c })} />
               </div>
             </div>
           </div>
