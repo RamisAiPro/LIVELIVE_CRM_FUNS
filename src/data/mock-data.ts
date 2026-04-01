@@ -6,18 +6,19 @@ import type {
 } from '@/types';
 
 export const mockOrganization: Organization = {
-  id: 'org-1', name: 'Сервис-Мастер', inn: '7701234567',
-  phone: '+7 (918) 884-84-92', email: 'info@service-master.ru',
+  id: 'org-1', name: 'СвояCRM\'ка', inn: '7701234567',
+  phone: '+7 (918) 884-84-92', email: 'info@svoyacrm.ru',
   address: 'г. Краснодар, ул. Красная, 15', created_at: '2024-01-01T00:00:00Z',
 };
 
 export const mockLocations: Location[] = [
-  { id: 'loc-1', organization_id: 'org-1', name: 'Основная', address: 'ул. Красная, 15', phone: '+7 (918) 884-84-92', is_active: true },
-  { id: 'loc-2', organization_id: 'org-1', name: 'Краснодар', address: 'ул. Ставропольская, 100', phone: '+7 (988) 863-84-44', is_active: true },
+  { id: 'loc-1', organization_id: 'org-1', name: 'Краснодар', address: 'ул. Красная, 15', phone: '+7 (918) 884-84-92', is_active: true },
+  { id: 'loc-2', organization_id: 'org-1', name: 'Ставрополь', address: 'ул. Ставропольская, 100', phone: '+7 (988) 863-84-44', is_active: true },
+  { id: 'loc-3', organization_id: 'org-1', name: 'Симферополь', address: '', phone: '', is_active: true },
 ];
 
 export const mockUsers: User[] = [
-  { id: 'u-1', organization_id: 'org-1', full_name: 'Рамис Ш.', email: 'ramis@service.ru', phone: '+7 (918) 000-00-01', roles: ['owner'], location_ids: ['loc-1', 'loc-2'], is_active: true },
+  { id: 'u-1', organization_id: 'org-1', full_name: 'Шамсутдинов Рамис', email: '123@321.com', phone: '+7 (918) 000-00-01', roles: ['owner'], location_ids: ['loc-1', 'loc-2'], is_active: true },
   { id: 'u-2', organization_id: 'org-1', full_name: 'Сванидзе Наиль', email: 'nail@service.ru', phone: '+7 (918) 000-00-02', roles: ['manager'], location_ids: ['loc-1'], is_active: true },
   { id: 'u-3', organization_id: 'org-1', full_name: 'Зинченко Андрей', email: 'andrey@service.ru', phone: '+7 (918) 000-00-03', roles: ['engineer'], location_ids: ['loc-1', 'loc-2'], is_active: true },
   { id: 'u-4', organization_id: 'org-1', full_name: 'Иванова Мария', email: 'maria@service.ru', phone: '+7 (918) 000-00-04', roles: ['cashier'], location_ids: ['loc-1'], is_active: true },

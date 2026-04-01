@@ -4,10 +4,12 @@ import StatusBadge from '@/components/common/StatusBadge';
 import OrderCardDrawer from '@/components/orders/OrderCardDrawer';
 import CreateOrderDialog from '@/components/orders/CreateOrderDialog';
 import type { OrderStatus } from '@/types';
-import { Plus, Search, Filter, Settings2, X } from 'lucide-react';
-import { getOrders, addOrder } from '@/hooks/useOrdersStore';
+import { ORDER_STATUS_LABELS } from '@/types';
+import { Plus, Search, Filter, Settings2, Camera } from 'lucide-react';
+import { getOrders, addOrder, updateOrderStatus } from '@/hooks/useOrdersStore';
 import { useForceUpdate } from '@/hooks/useForceUpdate';
 import { mockUsers, mockDeviceTypes, mockAdSources } from '@/data/mock-data';
+import { toast } from 'sonner';
 
 const STATUS_TABS: { key: string; label: string; statusFilter?: OrderStatus | OrderStatus[] }[] = [
   { key: 'all', label: 'Все заказы' },
@@ -15,6 +17,8 @@ const STATUS_TABS: { key: string; label: string; statusFilter?: OrderStatus | Or
   { key: 'ready', label: 'Готовые', statusFilter: 'ready' },
   { key: 'issued', label: 'Выданные', statusFilter: ['issued', 'closed'] },
 ];
+
+const ALL_STATUSES: OrderStatus[] = ['new', 'in_progress', 'pending', 'ready', 'issued', 'closed', 'refused'];
 
 export default function Orders() {
   const { currentLocationId, permissions, currentUser } = useAuth();
@@ -28,6 +32,7 @@ export default function Orders() {
   const [filterDeviceType, setFilterDeviceType] = useState('');
   const [sortCol, setSortCol] = useState<string>('created_at');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [statusDropdownId, setStatusDropdownId] = useState<string | null>(null);
 
   const orders = getOrders();
 
@@ -85,12 +90,31 @@ export default function Orders() {
     forceUpdate();
   };
 
+  const handleInlineStatusChange = (e: React.MouseEvent, orderId: string, newStatus: OrderStatus) => {
+    e.stopPropagation();
+    updateOrderStatus(orderId, newStatus, currentUser.full_name);
+    setStatusDropdownId(null);
+    forceUpdate();
+    toast.success(`Статус изменён на "${ORDER_STATUS_LABELS[newStatus]}"`);
+  };
+
+  const formatDate = (iso: string) => {
+    const d = new Date(iso);
+    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const buildAddress = (o: typeof orders[0]) => {
+    const parts = [o.city, o.street, o.house].filter(Boolean);
+    if (o.counterparty_address && parts.length === 0) return o.counterparty_address;
+    return parts.join(', ') || '';
+  };
+
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
         <h1 className="page-header">Заказы</h1>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground font-mono">{filtered.length}</span>
+          <span className="text-xs text-muted-foreground font-mono">Показано записей {filtered.length} из {statusCounts.all || 0}</span>
           <Settings2 size={16} className="text-muted-foreground cursor-pointer" />
         </div>
       </div>
@@ -135,14 +159,17 @@ export default function Orders() {
           <table className="enterprise-table">
             <thead>
               <tr>
-                <th className="cursor-pointer" onClick={() => toggleSort('order_number')}>Заказ {sortCol === 'order_number' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
-                <th className="cursor-pointer" onClick={() => toggleSort('status')}>Статус {sortCol === 'status' ? (sortDir === 'asc' ? '↑' : '↓') : '▽'}</th>
-                <th className="cursor-pointer" onClick={() => toggleSort('created_at')}>Крайний с... {sortCol === 'created_at' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
-                <th>Менеджер</th>
-                <th>Тип заказа</th>
-                <th>Устройство</th>
-                <th>Неисправность</th>
-                <th>Контрагент</th>
+                <th className="cursor-pointer" onClick={() => toggleSort('order_number')}>ID {sortCol === 'order_number' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                <th className="cursor-pointer" onClick={() => toggleSort('created_at')}>Время заявки {sortCol === 'created_at' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                <th>Тип</th>
+                <th className="cursor-pointer" onClick={() => toggleSort('status')}>Статус {sortCol === 'status' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
+                <th>Имя клиента</th>
+                <th>Источник</th>
+                <th>Адрес</th>
+                <th>Мастер</th>
+                <th>Фото</th>
+                <th className="cursor-pointer" onClick={() => toggleSort('created_at')}>Создано (лок)</th>
+                <th>Закрыто (лок)</th>
                 <th className="cursor-pointer text-right" onClick={() => toggleSort('total_amount')}>Сумма {sortCol === 'total_amount' ? (sortDir === 'asc' ? '↑' : '↓') : ''}</th>
               </tr>
             </thead>
@@ -150,23 +177,46 @@ export default function Orders() {
               {filtered.map(order => (
                 <tr key={order.id} className="cursor-pointer" onClick={() => setSelectedOrderId(order.id)}>
                   <td><div className="font-mono text-xs font-medium">{order.order_number}</div></td>
-                  <td><StatusBadge status={order.status} /></td>
-                  <td className="text-xs text-muted-foreground whitespace-nowrap">
-                    {new Date(order.created_at).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' })} - {new Date(order.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
-                  </td>
-                  <td className="text-xs">{order.manager_name}</td>
+                  <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(order.created_at)}</td>
                   <td className="text-xs">{order.order_type}</td>
-                  <td className="text-xs">{order.device_type}</td>
-                  <td className="text-xs max-w-[200px] truncate">{order.failure_description}</td>
-                  <td>
-                    <div className="text-xs text-primary">{order.counterparty_name}</div>
-                    <div className="text-[10px] text-muted-foreground">{order.counterparty_phone}</div>
+                  <td className="relative">
+                    <div
+                      className="cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); setStatusDropdownId(statusDropdownId === order.id ? null : order.id); }}
+                    >
+                      <StatusBadge status={order.status} />
+                    </div>
+                    {statusDropdownId === order.id && (
+                      <div className="absolute top-full left-0 mt-1 bg-popover border rounded-lg shadow-lg z-30 py-1 min-w-[150px]">
+                        {ALL_STATUSES.map(s => (
+                          <button
+                            key={s}
+                            onClick={(e) => handleInlineStatusChange(e, order.id, s)}
+                            className={`w-full text-left px-3 py-1.5 text-xs hover:bg-muted flex items-center gap-2 ${order.status === s ? 'bg-muted font-semibold' : ''}`}
+                          >
+                            <StatusBadge status={s} className="text-[10px]" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </td>
-                  <td className="text-xs font-mono text-right">{order.total_amount > 0 ? order.total_amount.toLocaleString('ru-RU') : ''}</td>
+                  <td className="text-xs">{order.counterparty_name}</td>
+                  <td className="text-xs text-muted-foreground">{order.ad_source || '—'}</td>
+                  <td className="text-xs max-w-[180px] truncate">{buildAddress(order) || '—'}</td>
+                  <td className="text-xs">{order.engineer_name || '—'}</td>
+                  <td className="text-center">
+                    {order.photos && order.photos.length > 0
+                      ? <Camera size={14} className="text-primary mx-auto" />
+                      : <span className="text-muted-foreground text-xs">—</span>
+                    }
+                  </td>
+                  <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(order.created_at)}</td>
+                  <td className="text-xs text-muted-foreground whitespace-nowrap">{order.issued_at ? formatDate(order.issued_at) : '—'}</td>
+                  <td className="text-xs font-mono text-right">{order.total_amount > 0 ? `${order.total_amount.toLocaleString('ru-RU')} ₽` : ''}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={9} className="text-center text-sm text-muted-foreground py-8">Заказов не найдено</td></tr>
+                <tr><td colSpan={12} className="text-center text-sm text-muted-foreground py-8">Заказов не найдено</td></tr>
               )}
             </tbody>
           </table>
@@ -187,6 +237,9 @@ export default function Orders() {
         <OrderCardDrawer orderId={selectedOrderId} onClose={() => { setSelectedOrderId(null); forceUpdate(); }} onUpdate={forceUpdate} />
       )}
       {showCreate && <CreateOrderDialog onClose={() => setShowCreate(false)} onCreate={handleCreateOrder} />}
+
+      {/* Click outside to close status dropdown */}
+      {statusDropdownId && <div className="fixed inset-0 z-20" onClick={() => setStatusDropdownId(null)} />}
     </div>
   );
 }

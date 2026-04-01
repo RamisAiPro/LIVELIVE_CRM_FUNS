@@ -2,7 +2,7 @@
 export type AppRole = 'owner' | 'admin' | 'manager' | 'engineer' | 'cashier' | 'marketer' | 'accountant' | 'operator' | 'observer';
 
 export const ROLE_LABELS: Record<AppRole, string> = {
-  owner: 'Владелец',
+  owner: 'Генеральный директор',
   admin: 'Администратор',
   manager: 'Менеджер приемки',
   engineer: 'Мастер / Инженер',

@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-// CRM LiveSklad v1.0
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { UIPreferencesProvider } from "@/contexts/UIPreferencesContext";
 import AppLayout from "@/components/layout/AppLayout";
 import Dashboard from "@/pages/Dashboard";
 import Orders from "@/pages/Orders";
@@ -28,30 +28,32 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Sonner />
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/orders" element={<Orders />} />
-              <Route path="/sales" element={<Sales />} />
-              <Route path="/tasks" element={<Tasks />} />
-              <Route path="/announcements" element={<Announcements />} />
-              <Route path="/finance/cashboxes" element={<Cashboxes />} />
-              <Route path="/finance/salary" element={<Salary />} />
-              <Route path="/finance/transactions" element={<Transactions />} />
-              <Route path="/analytics/reports" element={<Reports />} />
-              <Route path="/analytics/calls" element={<Calls />} />
-              <Route path="/analytics/ads" element={<Ads />} />
-              <Route path="/counterparties" element={<Counterparties />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/notifications" element={<Notifications />} />
-              <Route path="/help" element={<Help />} />
-            </Route>
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+      <UIPreferencesProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/orders" element={<Orders />} />
+                <Route path="/sales" element={<Sales />} />
+                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/announcements" element={<Announcements />} />
+                <Route path="/finance/cashboxes" element={<Cashboxes />} />
+                <Route path="/finance/salary" element={<Salary />} />
+                <Route path="/finance/transactions" element={<Transactions />} />
+                <Route path="/analytics/reports" element={<Reports />} />
+                <Route path="/analytics/calls" element={<Calls />} />
+                <Route path="/analytics/ads" element={<Ads />} />
+                <Route path="/counterparties" element={<Counterparties />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/notifications" element={<Notifications />} />
+                <Route path="/help" element={<Help />} />
+              </Route>
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </UIPreferencesProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

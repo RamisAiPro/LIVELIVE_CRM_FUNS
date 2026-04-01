@@ -3,7 +3,7 @@ import { getOrders, getLineItems, getEvents, updateOrderStatus, updateOrderField
 import { useAuth } from '@/contexts/AuthContext';
 import { getCashboxes } from '@/hooks/useOrdersStore';
 import StatusBadge from '@/components/common/StatusBadge';
-import { X, Printer, Edit2, Send, Plus, Trash2, DollarSign, MoreHorizontal } from 'lucide-react';
+import { X, Printer, Edit2, Send, Plus, Trash2, MoreHorizontal } from 'lucide-react';
 import type { OrderStatus } from '@/types';
 import { ORDER_STATUS_LABELS } from '@/types';
 import { mockUsers, mockProducts } from '@/data/mock-data';
@@ -146,7 +146,7 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
             </div>
             <div className="flex items-center gap-2">
               <button onClick={handlePrint} className="p-1 hover:bg-muted rounded" title="Печать"><Printer size={16} /></button>
-              <button onClick={() => setShowPayment(true)} className="p-1 hover:bg-muted rounded" title="Оплата"><DollarSign size={16} className="text-success" /></button>
+              <button onClick={() => setShowPayment(true)} className="p-1 hover:bg-muted rounded" title="Оплата"><span className="text-success font-bold text-sm">₽</span></button>
               <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X size={16} /></button>
             </div>
           </div>
@@ -312,7 +312,7 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
             <button onClick={onClose} className="border px-4 py-2 rounded text-sm hover:bg-muted">Закрыть</button>
             <div className="flex items-center gap-2">
               <button onClick={handlePrint} className="border px-3 py-2 rounded text-sm hover:bg-muted flex items-center gap-1"><Printer size={14} /> Печать</button>
-              <button onClick={() => setShowPayment(true)} className="bg-success text-white px-3 py-2 rounded text-sm hover:opacity-90 flex items-center gap-1"><DollarSign size={14} /> Оплата</button>
+              <button onClick={() => setShowPayment(true)} className="bg-success text-white px-3 py-2 rounded text-sm hover:opacity-90 flex items-center gap-1"><span className="font-bold">₽</span> Оплата</button>
             </div>
           </div>
         </div>
