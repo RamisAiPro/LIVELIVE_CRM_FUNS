@@ -4,21 +4,24 @@ import StatusBadge from '@/components/common/StatusBadge';
 import OrderCardDrawer from '@/components/orders/OrderCardDrawer';
 import CreateOrderDialog from '@/components/orders/CreateOrderDialog';
 import type { OrderStatus } from '@/types';
-import { ORDER_STATUS_LABELS } from '@/types';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_GROUPS } from '@/types';
 import { Plus, Search, Filter, Settings2, Camera } from 'lucide-react';
-import { getOrders, addOrder, updateOrderStatus } from '@/hooks/useOrdersStore';
+import { getOrders, addOrder, updateOrderStatus, deleteOrder } from '@/hooks/useOrdersStore';
 import { useForceUpdate } from '@/hooks/useForceUpdate';
 import { mockUsers, mockDeviceTypes, mockAdSources } from '@/data/mock-data';
 import { toast } from 'sonner';
 
-const STATUS_TABS: { key: string; label: string; statusFilter?: OrderStatus | OrderStatus[] }[] = [
-  { key: 'all', label: 'Все заказы' },
-  { key: 'in_progress', label: 'В работе', statusFilter: 'in_progress' },
-  { key: 'ready', label: 'Готовые', statusFilter: 'ready' },
-  { key: 'issued', label: 'Выданные', statusFilter: ['issued', 'closed'] },
-];
+const NEW_STATUSES: OrderStatus[] = ['service_center_new', 'in_transit'];
+const WORK_STATUSES: OrderStatus[] = ['in_progress', 'out_for_parts', 'in_progress_sd', 'service_center_work', 'waiting_parts'];
+const POSTPONED_STATUSES: OrderStatus[] = ['callback', 'debt'];
+const DONE_STATUSES: OrderStatus[] = ['closed', 'refused', 'warehouse'];
 
-const ALL_STATUSES: OrderStatus[] = ['new', 'in_progress', 'pending', 'ready', 'issued', 'closed', 'refused'];
+const STATUS_TABS: { key: string; label: string; statusFilter?: OrderStatus[] }[] = [
+  { key: 'all', label: 'Все заказы' },
+  { key: 'in_progress', label: 'В работе', statusFilter: WORK_STATUSES },
+  { key: 'postponed', label: 'Отложенные', statusFilter: POSTPONED_STATUSES },
+  { key: 'done', label: 'Выданные', statusFilter: DONE_STATUSES },
+];
 
 export default function Orders() {
   const { currentLocationId, permissions, currentUser } = useAuth();
@@ -41,8 +44,7 @@ export default function Orders() {
     if (activeTab !== 'all') {
       const tab = STATUS_TABS.find(t => t.key === activeTab);
       if (tab?.statusFilter) {
-        const sf = Array.isArray(tab.statusFilter) ? tab.statusFilter : [tab.statusFilter];
-        list = list.filter(o => sf.includes(o.status));
+        list = list.filter(o => tab.statusFilter!.includes(o.status));
       }
     }
     if (filterManager) list = list.filter(o => o.manager_id === filterManager);
@@ -75,7 +77,10 @@ export default function Orders() {
     const all = currentLocationId === 'all' ? orders : orders.filter(o => o.location_id === currentLocationId);
     const counts: Record<string, number> = { all: all.length };
     for (const o of all) counts[o.status] = (counts[o.status] || 0) + 1;
-    counts['issued_tab'] = (counts['issued'] || 0) + (counts['closed'] || 0);
+    counts['in_progress_tab'] = WORK_STATUSES.reduce((s, st) => s + (counts[st] || 0), 0);
+    counts['postponed'] = POSTPONED_STATUSES.reduce((s, st) => s + (counts[st] || 0), 0);
+    counts['done'] = DONE_STATUSES.reduce((s, st) => s + (counts[st] || 0), 0);
+    counts['new_tab'] = NEW_STATUSES.reduce((s, st) => s + (counts[st] || 0), 0);
     return counts;
   }, [currentLocationId, orders]);
 
@@ -128,7 +133,7 @@ export default function Orders() {
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Поиск..." className="search-input border-0 p-0" />
         </div>
         {STATUS_TABS.map(tab => {
-          const count = tab.key === 'all' ? statusCounts.all : tab.key === 'issued' ? statusCounts.issued_tab : statusCounts[tab.key];
+          const count = tab.key === 'all' ? statusCounts.all : tab.key === 'in_progress' ? statusCounts.in_progress_tab : statusCounts[tab.key];
           return (
             <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`text-sm px-2 py-1 ${activeTab === tab.key ? 'tab-active' : 'tab-inactive'}`}>
               {tab.label} {count !== undefined && count > 0 && <span className="ml-1 text-xs">{count}</span>}
@@ -187,15 +192,20 @@ export default function Orders() {
                       <StatusBadge status={order.status} />
                     </div>
                     {statusDropdownId === order.id && (
-                      <div className="absolute top-full left-0 mt-1 bg-popover border rounded-lg shadow-lg z-30 py-1 min-w-[150px]">
-                        {ALL_STATUSES.map(s => (
-                          <button
-                            key={s}
-                            onClick={(e) => handleInlineStatusChange(e, order.id, s)}
-                            className={`w-full text-left px-3 py-1.5 text-xs hover:bg-muted flex items-center gap-2 ${order.status === s ? 'bg-muted font-semibold' : ''}`}
-                          >
-                            <StatusBadge status={s} className="text-[10px]" />
-                          </button>
+                      <div className="absolute top-full left-0 mt-1 bg-popover border rounded-lg shadow-lg z-30 py-2 min-w-[200px] max-h-[400px] overflow-y-auto">
+                        {ORDER_STATUS_GROUPS.map(group => (
+                          <div key={group.label}>
+                            <div className="px-3 py-1 text-[10px] font-semibold text-muted-foreground tracking-wider uppercase">{group.label}</div>
+                            {group.statuses.map(s => (
+                              <button
+                                key={s}
+                                onClick={(e) => handleInlineStatusChange(e, order.id, s)}
+                                className={`w-full text-left px-3 py-1.5 text-xs hover:bg-muted flex items-center gap-2 ${order.status === s ? 'bg-muted font-semibold' : ''}`}
+                              >
+                                <StatusBadge status={s} className="text-[10px]" />
+                              </button>
+                            ))}
+                          </div>
                         ))}
                       </div>
                     )}
@@ -226,10 +236,10 @@ export default function Orders() {
       <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
         <span>Всего заказов: {statusCounts.all || 0}</span>
         <div className="flex items-center gap-4">
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary inline-block" /> Новые {statusCounts['new'] || 0}</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-purple-600 inline-block" /> В работе {statusCounts['in_progress'] || 0}</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-warning inline-block" /> Отложенные {statusCounts['pending'] || 0}</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-success inline-block" /> Готовые {statusCounts['ready'] || 0}</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full inline-block" style={{ background: 'hsl(340 65% 47%)' }} /> Новые {statusCounts['new_tab'] || 0}</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full inline-block" style={{ background: 'hsl(262 50% 50%)' }} /> В работе {statusCounts['in_progress_tab'] || 0}</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full inline-block" style={{ background: 'hsl(0 0% 35%)' }} /> Отложенные {statusCounts['postponed'] || 0}</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full inline-block" style={{ background: 'hsl(174 50% 35%)' }} /> Выданные {statusCounts['done'] || 0}</span>
         </div>
       </div>
 

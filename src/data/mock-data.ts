@@ -100,16 +100,16 @@ function genOrders(): ServiceOrder[] {
     num: number; status: ServiceOrder['status']; cp_idx: number; device: string;
     failure: string; amount: number; date: string;
   }> = [
-    { num: 5615, status: 'new', cp_idx: 0, device: 'Принтер', failure: 'Не печатает', amount: 0, date: '2026-03-19T10:00:00Z' },
-    { num: 5614, status: 'new', cp_idx: 2, device: 'Холодильник', failure: 'Не морозит', amount: 0, date: '2026-03-18T15:00:00Z' },
+    { num: 5615, status: 'service_center_new', cp_idx: 0, device: 'Принтер', failure: 'Не печатает', amount: 0, date: '2026-03-19T10:00:00Z' },
+    { num: 5614, status: 'in_transit', cp_idx: 2, device: 'Холодильник', failure: 'Не морозит', amount: 0, date: '2026-03-18T15:00:00Z' },
     { num: 5613, status: 'in_progress', cp_idx: 3, device: 'Телевизор', failure: 'нет изображения', amount: 1500, date: '2026-03-18T10:00:00Z' },
-    { num: 5606, status: 'in_progress', cp_idx: 5, device: 'Стиральная машина', failure: 'течет', amount: 2000, date: '2026-03-08T09:00:00Z' },
-    { num: 5600, status: 'in_progress', cp_idx: 8, device: 'Компьютер', failure: 'Не включается', amount: 3500, date: '2026-03-02T14:00:00Z' },
-    { num: 5595, status: 'ready', cp_idx: 1, device: 'Принтер', failure: 'Замятие бумаги', amount: 800, date: '2026-02-20T11:00:00Z' },
-    { num: 5594, status: 'ready', cp_idx: 4, device: 'Ноутбук', failure: 'Не заряжается', amount: 2500, date: '2026-02-18T09:30:00Z' },
-    { num: 5593, status: 'issued', cp_idx: 6, device: 'Принтер', failure: 'Не сканирует', amount: 450, date: '2026-02-15T10:00:00Z' },
-    { num: 5592, status: 'issued', cp_idx: 7, device: 'Микроволновка', failure: 'Искрит', amount: 1200, date: '2026-02-12T11:00:00Z' },
-    { num: 5591, status: 'issued', cp_idx: 9, device: 'Телевизор', failure: 'Полосы на экране', amount: 3000, date: '2026-02-10T14:00:00Z' },
+    { num: 5606, status: 'out_for_parts', cp_idx: 5, device: 'Стиральная машина', failure: 'течет', amount: 2000, date: '2026-03-08T09:00:00Z' },
+    { num: 5600, status: 'waiting_parts', cp_idx: 8, device: 'Компьютер', failure: 'Не включается', amount: 3500, date: '2026-03-02T14:00:00Z' },
+    { num: 5595, status: 'callback', cp_idx: 1, device: 'Принтер', failure: 'Замятие бумаги', amount: 800, date: '2026-02-20T11:00:00Z' },
+    { num: 5594, status: 'debt', cp_idx: 4, device: 'Ноутбук', failure: 'Не заряжается', amount: 2500, date: '2026-02-18T09:30:00Z' },
+    { num: 5593, status: 'warehouse', cp_idx: 6, device: 'Принтер', failure: 'Не сканирует', amount: 450, date: '2026-02-15T10:00:00Z' },
+    { num: 5592, status: 'closed', cp_idx: 7, device: 'Микроволновка', failure: 'Искрит', amount: 1200, date: '2026-02-12T11:00:00Z' },
+    { num: 5591, status: 'closed', cp_idx: 9, device: 'Телевизор', failure: 'Полосы на экране', amount: 3000, date: '2026-02-10T14:00:00Z' },
   ];
 
   const allData = [...additionalOrders, ...orderData];
@@ -132,12 +132,12 @@ function genOrders(): ServiceOrder[] {
       failure_description: d.failure,
       manager_id: 'u-2',
       manager_name: 'Сванидзе Наиль',
-      engineer_id: d.status !== 'new' ? 'u-3' : undefined,
-      engineer_name: d.status !== 'new' ? 'Зинченко Андрей' : undefined,
+      engineer_id: !['service_center_new', 'in_transit'].includes(d.status) ? 'u-3' : undefined,
+      engineer_name: !['service_center_new', 'in_transit'].includes(d.status) ? 'Зинченко Андрей' : undefined,
       ad_source: mockAdSources[Math.floor(Math.random() * mockAdSources.length)].name,
       total_amount: d.amount,
       discount: d.num === 5612 ? 350 : 0,
-      paid_amount: d.status === 'closed' || d.status === 'issued' ? d.amount : 0,
+      paid_amount: ['closed', 'refused', 'warehouse'].includes(d.status) ? d.amount : 0,
       created_at: d.date,
       updated_at: d.date,
       photos: [],

@@ -5,12 +5,11 @@ import { DollarSign, FileText, ArrowRight, TrendingUp, Clock, AlertTriangle } fr
 import { Link, useNavigate } from 'react-router-dom';
 import type { OrderStatus } from '@/types';
 
-const STATUS_COLUMNS: { status: OrderStatus; label: string; color: string }[] = [
-  { status: 'new', label: 'Новые', color: 'bg-primary' },
-  { status: 'in_progress', label: 'В работе', color: 'bg-purple-600' },
-  { status: 'pending', label: 'Отложенные', color: 'bg-warning' },
-  { status: 'ready', label: 'Готовые', color: 'bg-success' },
-  { status: 'issued', label: 'Выданные', color: 'bg-muted-foreground' },
+const STATUS_COLUMNS: { status: OrderStatus | 'new_group'; label: string; color: string; statuses?: OrderStatus[] }[] = [
+  { status: 'new_group', label: 'Новые', color: 'bg-primary', statuses: ['service_center_new', 'in_transit'] },
+  { status: 'in_progress', label: 'В работе', color: 'bg-purple-600', statuses: ['in_progress', 'out_for_parts', 'in_progress_sd', 'service_center_work', 'waiting_parts'] },
+  { status: 'callback', label: 'Отложенные', color: 'bg-warning', statuses: ['callback', 'debt'] },
+  { status: 'closed', label: 'Выданные', color: 'bg-muted-foreground', statuses: ['closed', 'refused', 'warehouse'] },
 ];
 
 export default function Dashboard() {
@@ -23,9 +22,10 @@ export default function Dashboard() {
 
   const today = new Date().toDateString();
   const todayOrders = orders.filter(o => new Date(o.created_at).toDateString() === today);
-  const notIssued = orders.filter(o => o.status === 'ready');
+  const notIssued = orders.filter(o => ['callback', 'debt'].includes(o.status));
   const totalCash = cashboxes.reduce((s, c) => s + c.total, 0);
   const countByStatus = (s: OrderStatus) => orders.filter(o => o.status === s).length;
+  const countByStatuses = (statuses: OrderStatus[]) => orders.filter(o => statuses.includes(o.status)).length;
 
   // Calculate period revenue
   const thisMonth = new Date();
@@ -37,7 +37,7 @@ export default function Dashboard() {
   // Overdue orders
   const overdueOrders = orders.filter(o => 
     o.deadline && new Date(o.deadline) < new Date() && 
-    !['closed', 'issued', 'refused', 'cancelled'].includes(o.status)
+    !['closed', 'refused', 'warehouse'].includes(o.status)
   );
 
   return (
@@ -57,9 +57,9 @@ export default function Dashboard() {
         <div className="text-3xl font-bold text-foreground">{todayOrders.length}</div>
       </div>
 
-      <div className="grid grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-4 gap-3 mb-6">
         {STATUS_COLUMNS.map(col => {
-          const count = countByStatus(col.status);
+          const count = col.statuses ? countByStatuses(col.statuses) : countByStatus(col.status as OrderStatus);
           return (
             <div
               key={col.status}
@@ -76,7 +76,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div
-          onClick={() => navigate('/orders?status=ready')}
+          onClick={() => navigate('/orders?status=callback')}
           className="card-widget cursor-pointer hover:shadow-sm transition-shadow"
         >
           <div className="text-3xl font-bold text-foreground">{notIssued.length}</div>

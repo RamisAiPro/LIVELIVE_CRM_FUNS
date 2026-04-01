@@ -5,7 +5,7 @@ import { getCashboxes } from '@/hooks/useOrdersStore';
 import StatusBadge from '@/components/common/StatusBadge';
 import { X, Printer, Edit2, Send, Plus, Trash2, MoreHorizontal } from 'lucide-react';
 import type { OrderStatus } from '@/types';
-import { ORDER_STATUS_LABELS } from '@/types';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_GROUPS } from '@/types';
 import { mockUsers, mockProducts } from '@/data/mock-data';
 import { useForceUpdate } from '@/hooks/useForceUpdate';
 import { toast } from 'sonner';
@@ -110,7 +110,7 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
     toast.info('Документ отправлен на печать');
   };
 
-  const statuses: OrderStatus[] = ['new', 'in_progress', 'pending', 'ready', 'issued', 'closed', 'refused'];
+  const statuses = ORDER_STATUS_GROUPS;
 
   const filteredProducts = addItemSearch
     ? mockProducts.filter(p => p.name.toLowerCase().includes(addItemSearch.toLowerCase()) || p.code.includes(addItemSearch))
@@ -134,11 +134,16 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
               <div className="relative">
                 <button onClick={() => setShowStatusMenu(!showStatusMenu)} className="p-1 hover:bg-muted rounded"><Edit2 size={14} className="text-muted-foreground" /></button>
                 {showStatusMenu && (
-                  <div className="absolute top-8 left-0 bg-popover border rounded-lg shadow-lg z-20 py-1 min-w-[160px]">
-                    {statuses.map(s => (
-                      <button key={s} onClick={() => handleStatusChange(s)} className="w-full text-left px-3 py-1.5 text-xs hover:bg-muted flex items-center gap-2">
-                        <StatusBadge status={s} className="text-[10px]" /> {ORDER_STATUS_LABELS[s]}
-                      </button>
+                  <div className="absolute top-8 left-0 bg-popover border rounded-lg shadow-lg z-20 py-2 min-w-[200px] max-h-[400px] overflow-y-auto">
+                    {statuses.map(group => (
+                      <div key={group.label}>
+                        <div className="px-3 py-1 text-[10px] font-semibold text-muted-foreground tracking-wider uppercase">{group.label}</div>
+                        {group.statuses.map(s => (
+                          <button key={s} onClick={() => handleStatusChange(s)} className={`w-full text-left px-3 py-1.5 text-xs hover:bg-muted flex items-center gap-2 ${order.status === s ? 'bg-muted font-semibold' : ''}`}>
+                            <StatusBadge status={s} className="text-[10px]" />
+                          </button>
+                        ))}
+                      </div>
                     ))}
                   </div>
                 )}
@@ -331,7 +336,9 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
               <div className="space-y-4">
                 {events.map(ev => {
                   const dotColor = EVENT_COLORS[ev.color || 'info'] || 'bg-muted-foreground';
-                  const isStatusBadge = ev.event_type === 'status_change' && ['Закрыт', 'Отказ', 'Ожидает', 'Новый', 'В работе', 'Готов', 'Выдан'].includes(ev.description);
+                  const allStatusLabels = Object.values(ORDER_STATUS_LABELS);
+                  const isStatusBadge = ev.event_type === 'status_change' && allStatusLabels.includes(ev.description);
+                  const statusKey = isStatusBadge ? (Object.entries(ORDER_STATUS_LABELS).find(([, v]) => v === ev.description)?.[0] as OrderStatus | undefined) : undefined;
                   const time = new Date(ev.created_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
                   return (
                     <div key={ev.id} className="flex gap-3 relative">
@@ -339,11 +346,9 @@ export default function OrderCardDrawer({ orderId, onClose, onUpdate }: Props) {
                         {ev.event_type === 'payment' && <span className="text-[8px] text-white font-bold">₽</span>}
                       </div>
                       <div className="flex-1 min-w-0">
-                        {isStatusBadge ? (
+                        {isStatusBadge && statusKey ? (
                           <div className="flex items-center justify-between">
-                            <span className={`px-2 py-0.5 rounded text-xs font-medium text-white ${ev.description === 'Закрыт' ? 'bg-[hsl(174,84%,32%)]' : ev.description === 'Отказ' ? 'bg-destructive' : ev.description === 'Готов' ? 'bg-success' : ev.description === 'В работе' ? 'bg-purple-600' : 'bg-warning'}`}>
-                              {ev.description}
-                            </span>
+                            <StatusBadge status={statusKey} className="text-[10px]" />
                             <span className="text-[10px] text-muted-foreground">{time}</span>
                           </div>
                         ) : (

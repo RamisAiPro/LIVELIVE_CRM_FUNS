@@ -40,7 +40,7 @@ export default function Reports() {
   const totalRevenue = orders.reduce((s, o) => s + o.paid_amount, 0);
   const totalOrders = orders.length;
   const avgCheck = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0;
-  const readyCount = orders.filter(o => o.status === 'ready').length;
+  const readyCount = orders.filter(o => ['callback', 'debt'].includes(o.status)).length;
 
   const transactions = getTransactions();
   const filteredTx = useMemo(() => {
@@ -165,7 +165,7 @@ export default function Reports() {
   };
 
   const renderDeadlinesReport = () => {
-    const active = orders.filter(o => !['closed', 'issued', 'refused', 'cancelled'].includes(o.status));
+    const active = orders.filter(o => !['closed', 'refused', 'warehouse'].includes(o.status));
     const overdue = active.filter(o => o.deadline && new Date(o.deadline) < new Date());
     return (
       <div>

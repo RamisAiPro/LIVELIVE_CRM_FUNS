@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { ServiceOrder, OrderLineItem, OrderEvent, CashTransaction, Cashbox } from '@/types';
+import { ORDER_STATUS_LABELS } from '@/types';
 import { mockOrders as initialOrders, mockOrderLineItems as initialLineItems, mockOrderEvents as initialEvents, mockCashTransactions as initialTransactions, mockCashboxes as initialCashboxes, mockCounterparties, mockUsers } from '@/data/mock-data';
 
 let nextOrderNum = 5617;
@@ -34,7 +35,7 @@ export function addOrder(data: {
     order_number: `СТАБ${num}`,
     organization_id: 'org-1',
     location_id: data.location_id || 'loc-1',
-    status: 'new',
+    status: 'service_center_new',
     order_type: data.order_type || 'Впервые',
     counterparty_id: data.counterparty_id,
     counterparty_name: cp?.name || '',
@@ -63,7 +64,7 @@ export function addOrder(data: {
   // Create initial events
   _events = [
     { id: `ev-${nextEvId++}`, order_id: order.id, event_type: 'status_change', description: 'Создан заказ', user_name: data.manager_name, created_at: now, color: 'info' },
-    { id: `ev-${nextEvId++}`, order_id: order.id, event_type: 'status_change', description: 'Новый', user_name: data.manager_name, created_at: now, color: 'warning' },
+    { id: `ev-${nextEvId++}`, order_id: order.id, event_type: 'status_change', description: 'Сервисный Центр', user_name: data.manager_name, created_at: now, color: 'warning' },
     ..._events,
   ];
 
@@ -73,16 +74,14 @@ export function addOrder(data: {
 export function updateOrderStatus(orderId: string, newStatus: ServiceOrder['status'], userName: string) {
   const now = new Date().toISOString();
   _orders = _orders.map(o => o.id === orderId ? { ...o, status: newStatus, updated_at: now } : o);
-  const statusLabels: Record<string, string> = {
-    new: 'Новый', in_progress: 'В работе', pending: 'Отложен', ready: 'Готов',
-    issued: 'Выдан', closed: 'Закрыт', refused: 'Отказ',
-  };
   const colorMap: Record<string, string> = {
-    new: 'info', in_progress: 'info', pending: 'warning', ready: 'success',
-    issued: 'success', closed: 'closed', refused: 'destructive',
+    service_center_new: 'warning', in_transit: 'info', in_progress: 'info',
+    out_for_parts: 'info', in_progress_sd: 'info', service_center_work: 'info',
+    waiting_parts: 'warning', callback: 'warning', debt: 'warning',
+    closed: 'closed', refused: 'destructive', warehouse: 'success',
   };
   _events = [
-    { id: `ev-${nextEvId++}`, order_id: orderId, event_type: 'status_change', description: statusLabels[newStatus] || newStatus, user_name: userName, created_at: now, color: colorMap[newStatus] || 'info' },
+    { id: `ev-${nextEvId++}`, order_id: orderId, event_type: 'status_change', description: ORDER_STATUS_LABELS[newStatus] || newStatus, user_name: userName, created_at: now, color: colorMap[newStatus] || 'info' },
     ..._events,
   ];
 }
@@ -94,6 +93,12 @@ export function updateOrderField(orderId: string, field: string, value: any, use
     { id: `ev-${nextEvId++}`, order_id: orderId, event_type: 'data_changed', description: `Изменены данные по заказу`, user_name: userName, created_at: now, details: `Поле: ${field}`, color: 'info' },
     ..._events,
   ];
+}
+
+export function deleteOrder(orderId: string) {
+  _orders = _orders.filter(o => o.id !== orderId);
+  _lineItems = _lineItems.filter(li => li.order_id !== orderId);
+  _events = _events.filter(e => e.order_id !== orderId);
 }
 
 export function addLineItem(orderId: string, item: { name: string; type: 'work' | 'product' | 'service'; price: number; quantity: number; engineer_id?: string; engineer_name?: string }, userName: string): OrderLineItem {

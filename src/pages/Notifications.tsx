@@ -24,10 +24,10 @@ export default function Notifications() {
       }
     });
     // Ready orders
-    orders.filter(o => o.status === 'ready').forEach(o => {
+    orders.filter(o => ['callback', 'debt'].includes(o.status)).forEach(o => {
       notifs.push({
-        id: `dn-ready-${o.id}`, title: 'Заказ готов',
-        message: `Заказ ${o.order_number} готов к выдаче`,
+        id: `dn-ready-${o.id}`, title: 'Заказ отложен',
+        message: `Заказ ${o.order_number} ожидает действий`,
         is_read: false, type: 'success', created_at: o.updated_at,
       });
     });
