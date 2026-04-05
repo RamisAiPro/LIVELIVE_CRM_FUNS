@@ -104,31 +104,53 @@
   .font-mono {
     font-family: var(--font-mono);
   }
-  .status-new {
-    @apply bg-primary text-primary-foreground;
+  .status-service-center {
+    background: hsl(340 65% 47%);
+    color: white;
+  }
+  .status-in-transit {
+    background: hsl(220 60% 50%);
+    color: white;
   }
   .status-in-progress {
-    @apply bg-purple-600 text-white;
+    background: hsl(262 50% 50%);
+    color: white;
   }
-  .status-pending {
-    @apply bg-warning text-warning-foreground;
+  .status-out-for-parts {
+    background: hsl(310 45% 50%);
+    color: white;
   }
-  .status-ready {
-    @apply bg-success text-success-foreground;
+  .status-in-progress-sd {
+    background: hsl(280 50% 45%);
+    color: white;
   }
-  .status-issued {
-    @apply bg-muted text-muted-foreground;
+  .status-service-center-work {
+    background: hsl(200 55% 45%);
+    color: white;
+  }
+  .status-waiting-parts {
+    background: hsl(230 30% 40%);
+    color: white;
+  }
+  .status-callback {
+    background: hsl(0 0% 35%);
+    color: white;
+  }
+  .status-debt {
+    background: hsl(80 55% 42%);
+    color: white;
   }
   .status-closed {
-    background: hsl(174 84% 32%);
+    background: hsl(174 50% 35%);
     color: white;
   }
   .status-refused {
-    background: hsl(0 84% 50%);
+    background: hsl(0 60% 45%);
     color: white;
   }
-  .status-overdue {
-    @apply bg-destructive text-destructive-foreground;
+  .status-warehouse {
+    background: hsl(35 55% 45%);
+    color: white;
   }
   .enterprise-table {
     @apply w-full text-sm;

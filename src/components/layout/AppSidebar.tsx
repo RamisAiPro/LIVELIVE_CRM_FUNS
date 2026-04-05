@@ -3,8 +3,8 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Home, ClipboardList, ShoppingCart, CheckSquare, Megaphone,
-  DollarSign, BarChart3, BookOpen, Bell, HelpCircle, User,
-  ChevronDown, ChevronRight, Wallet, CreditCard, Receipt
+  Wallet, BarChart3, BookOpen, Bell, HelpCircle, User,
+  ChevronDown, ChevronRight
 } from 'lucide-react';
 
 interface NavItem {
@@ -16,13 +16,9 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Главная', path: '/', icon: <Home size={18} />, module: 'dashboard' },
   { label: 'Заказы', path: '/orders', icon: <ClipboardList size={18} />, module: 'orders' },
-  { label: 'Продажи', path: '/sales', icon: <ShoppingCart size={18} />, module: 'sales' },
-  { label: 'Задачи', path: '/tasks', icon: <CheckSquare size={18} />, module: 'tasks' },
-  { label: 'Объявления', path: '/announcements', icon: <Megaphone size={18} />, module: 'announcements' },
   {
-    label: 'Финансы', path: '/finance', icon: <DollarSign size={18} />, module: 'finance',
+    label: 'Финансы', path: '/finance', icon: <Wallet size={18} />, module: 'finance',
     children: [
       { label: 'Кассы', path: '/finance/cashboxes', module: 'cashboxes' },
       { label: 'Зарплата', path: '/finance/salary', module: 'salary' },
@@ -37,7 +33,7 @@ const navItems: NavItem[] = [
       { label: 'Реклама', path: '/analytics/ads', module: 'ads' },
     ],
   },
-  { label: 'Справочники', path: '/counterparties', icon: <BookOpen size={18} />, module: 'counterparties' },
+  { label: 'Контрагенты', path: '/counterparties', icon: <BookOpen size={18} />, module: 'counterparties' },
 ];
 
 const bottomItems: NavItem[] = [
@@ -50,7 +46,7 @@ export default function AppSidebar() {
   const location = useLocation();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ '/finance': false, '/analytics': false });
 
-  const isActive = (path: string) => location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
+  const isActive = (path: string) => location.pathname === path || (path !== '/orders' && location.pathname.startsWith(path));
 
   const toggleExpand = (path: string) => {
     setExpanded(prev => ({ ...prev, [path]: !prev[path] }));
@@ -100,9 +96,9 @@ export default function AppSidebar() {
     <aside className="w-[200px] min-w-[200px] h-screen flex flex-col" style={{ background: 'hsl(var(--sidebar-background))' }}>
       <div className="px-4 py-4 flex items-center gap-2">
         <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-primary))' }}>
-          <span className="text-xs font-bold" style={{ color: 'hsl(var(--sidebar-primary-foreground))' }}>LS</span>
+          <span className="text-xs font-bold" style={{ color: 'hsl(var(--sidebar-primary-foreground))' }}>СС</span>
         </div>
-        <span className="font-semibold text-sm" style={{ color: 'hsl(var(--sidebar-primary))' }}>LiveSklad</span>
+        <span className="font-semibold text-sm" style={{ color: 'hsl(var(--sidebar-primary))' }}>СвояCRM'ка</span>
       </div>
 
       <nav className="flex-1 px-2 space-y-0.5 overflow-y-auto">

@@ -2,7 +2,7 @@
 export type AppRole = 'owner' | 'admin' | 'manager' | 'engineer' | 'cashier' | 'marketer' | 'accountant' | 'operator' | 'observer';
 
 export const ROLE_LABELS: Record<AppRole, string> = {
-  owner: 'Владелец',
+  owner: 'Генеральный директор',
   admin: 'Администратор',
   manager: 'Менеджер приемки',
   engineer: 'Мастер / Инженер',
@@ -13,29 +13,53 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   observer: 'Наблюдатель',
 };
 
-export type OrderStatus = 'new' | 'in_progress' | 'pending' | 'ready' | 'issued' | 'closed' | 'refused' | 'cancelled';
+export type OrderStatus =
+  | 'service_center_new' | 'in_transit'
+  | 'in_progress' | 'out_for_parts' | 'in_progress_sd' | 'service_center_work' | 'waiting_parts'
+  | 'callback' | 'debt'
+  | 'closed' | 'refused' | 'warehouse';
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  new: 'Новый',
+  service_center_new: 'Сервисный Центр',
+  in_transit: 'В пути',
   in_progress: 'В работе',
-  pending: 'Отложен',
-  ready: 'Готов',
-  issued: 'Выдан',
+  out_for_parts: 'Вышел за ЗПЧ',
+  in_progress_sd: 'В работе СД',
+  service_center_work: 'Сервисный Центр',
+  waiting_parts: 'Ожидание ЗПЧ',
+  callback: 'Прозвон',
+  debt: 'Долг',
   closed: 'Закрыт',
   refused: 'Отказ',
-  cancelled: 'Отменен',
+  warehouse: 'Склад',
 };
 
 export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
-  new: 'status-new',
+  service_center_new: 'status-service-center',
+  in_transit: 'status-in-transit',
   in_progress: 'status-in-progress',
-  pending: 'status-pending',
-  ready: 'status-ready',
-  issued: 'status-issued',
+  out_for_parts: 'status-out-for-parts',
+  in_progress_sd: 'status-in-progress-sd',
+  service_center_work: 'status-service-center-work',
+  waiting_parts: 'status-waiting-parts',
+  callback: 'status-callback',
+  debt: 'status-debt',
   closed: 'status-closed',
   refused: 'status-refused',
-  cancelled: 'status-overdue',
+  warehouse: 'status-warehouse',
 };
+
+export interface OrderStatusGroup {
+  label: string;
+  statuses: OrderStatus[];
+}
+
+export const ORDER_STATUS_GROUPS: OrderStatusGroup[] = [
+  { label: 'Новые', statuses: ['service_center_new', 'in_transit'] },
+  { label: 'В работе', statuses: ['in_progress', 'out_for_parts', 'in_progress_sd', 'service_center_work', 'waiting_parts'] },
+  { label: 'Отложенные', statuses: ['callback', 'debt'] },
+  { label: 'Выданные', statuses: ['closed', 'refused', 'warehouse'] },
+];
 
 export type TaskStatus = 'new' | 'in_progress' | 'deferred' | 'completed';
 

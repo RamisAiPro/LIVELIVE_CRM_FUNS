@@ -1,6 +1,6 @@
 import React from 'react';
 import type { ServiceOrder, OrderStatus } from '@/types';
-import { ORDER_STATUS_LABELS } from '@/types';
+import { ORDER_STATUS_LABELS, ORDER_STATUS_GROUPS } from '@/types';
 import { mockUsers, mockAdSources, mockDeviceTypes } from '@/data/mock-data';
 import { Phone, MessageCircle } from 'lucide-react';
 
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function OrderInfoTab({ order }: Props) {
-  const statusOptions: OrderStatus[] = ['new', 'in_progress', 'pending', 'ready', 'issued', 'closed', 'refused', 'cancelled'];
+  const statusOptions: OrderStatus[] = ORDER_STATUS_GROUPS.flatMap(g => g.statuses);
 
   return (
     <div className="space-y-5">

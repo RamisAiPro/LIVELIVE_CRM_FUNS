@@ -6,18 +6,19 @@ import type {
 } from '@/types';
 
 export const mockOrganization: Organization = {
-  id: 'org-1', name: 'Сервис-Мастер', inn: '7701234567',
-  phone: '+7 (918) 884-84-92', email: 'info@service-master.ru',
+  id: 'org-1', name: 'СвояCRM\'ка', inn: '7701234567',
+  phone: '+7 (918) 884-84-92', email: 'info@svoyacrm.ru',
   address: 'г. Краснодар, ул. Красная, 15', created_at: '2024-01-01T00:00:00Z',
 };
 
 export const mockLocations: Location[] = [
-  { id: 'loc-1', organization_id: 'org-1', name: 'Основная', address: 'ул. Красная, 15', phone: '+7 (918) 884-84-92', is_active: true },
-  { id: 'loc-2', organization_id: 'org-1', name: 'Краснодар', address: 'ул. Ставропольская, 100', phone: '+7 (988) 863-84-44', is_active: true },
+  { id: 'loc-1', organization_id: 'org-1', name: 'Краснодар', address: 'ул. Красная, 15', phone: '+7 (918) 884-84-92', is_active: true },
+  { id: 'loc-2', organization_id: 'org-1', name: 'Ставрополь', address: 'ул. Ставропольская, 100', phone: '+7 (988) 863-84-44', is_active: true },
+  { id: 'loc-3', organization_id: 'org-1', name: 'Симферополь', address: '', phone: '', is_active: true },
 ];
 
 export const mockUsers: User[] = [
-  { id: 'u-1', organization_id: 'org-1', full_name: 'Рамис Ш.', email: 'ramis@service.ru', phone: '+7 (918) 000-00-01', roles: ['owner'], location_ids: ['loc-1', 'loc-2'], is_active: true },
+  { id: 'u-1', organization_id: 'org-1', full_name: 'Шамсутдинов Рамис', email: '123@321.com', phone: '+7 (918) 000-00-01', roles: ['owner'], location_ids: ['loc-1', 'loc-2'], is_active: true },
   { id: 'u-2', organization_id: 'org-1', full_name: 'Сванидзе Наиль', email: 'nail@service.ru', phone: '+7 (918) 000-00-02', roles: ['manager'], location_ids: ['loc-1'], is_active: true },
   { id: 'u-3', organization_id: 'org-1', full_name: 'Зинченко Андрей', email: 'andrey@service.ru', phone: '+7 (918) 000-00-03', roles: ['engineer'], location_ids: ['loc-1', 'loc-2'], is_active: true },
   { id: 'u-4', organization_id: 'org-1', full_name: 'Иванова Мария', email: 'maria@service.ru', phone: '+7 (918) 000-00-04', roles: ['cashier'], location_ids: ['loc-1'], is_active: true },
@@ -99,16 +100,16 @@ function genOrders(): ServiceOrder[] {
     num: number; status: ServiceOrder['status']; cp_idx: number; device: string;
     failure: string; amount: number; date: string;
   }> = [
-    { num: 5615, status: 'new', cp_idx: 0, device: 'Принтер', failure: 'Не печатает', amount: 0, date: '2026-03-19T10:00:00Z' },
-    { num: 5614, status: 'new', cp_idx: 2, device: 'Холодильник', failure: 'Не морозит', amount: 0, date: '2026-03-18T15:00:00Z' },
+    { num: 5615, status: 'service_center_new', cp_idx: 0, device: 'Принтер', failure: 'Не печатает', amount: 0, date: '2026-03-19T10:00:00Z' },
+    { num: 5614, status: 'in_transit', cp_idx: 2, device: 'Холодильник', failure: 'Не морозит', amount: 0, date: '2026-03-18T15:00:00Z' },
     { num: 5613, status: 'in_progress', cp_idx: 3, device: 'Телевизор', failure: 'нет изображения', amount: 1500, date: '2026-03-18T10:00:00Z' },
-    { num: 5606, status: 'in_progress', cp_idx: 5, device: 'Стиральная машина', failure: 'течет', amount: 2000, date: '2026-03-08T09:00:00Z' },
-    { num: 5600, status: 'in_progress', cp_idx: 8, device: 'Компьютер', failure: 'Не включается', amount: 3500, date: '2026-03-02T14:00:00Z' },
-    { num: 5595, status: 'ready', cp_idx: 1, device: 'Принтер', failure: 'Замятие бумаги', amount: 800, date: '2026-02-20T11:00:00Z' },
-    { num: 5594, status: 'ready', cp_idx: 4, device: 'Ноутбук', failure: 'Не заряжается', amount: 2500, date: '2026-02-18T09:30:00Z' },
-    { num: 5593, status: 'issued', cp_idx: 6, device: 'Принтер', failure: 'Не сканирует', amount: 450, date: '2026-02-15T10:00:00Z' },
-    { num: 5592, status: 'issued', cp_idx: 7, device: 'Микроволновка', failure: 'Искрит', amount: 1200, date: '2026-02-12T11:00:00Z' },
-    { num: 5591, status: 'issued', cp_idx: 9, device: 'Телевизор', failure: 'Полосы на экране', amount: 3000, date: '2026-02-10T14:00:00Z' },
+    { num: 5606, status: 'out_for_parts', cp_idx: 5, device: 'Стиральная машина', failure: 'течет', amount: 2000, date: '2026-03-08T09:00:00Z' },
+    { num: 5600, status: 'waiting_parts', cp_idx: 8, device: 'Компьютер', failure: 'Не включается', amount: 3500, date: '2026-03-02T14:00:00Z' },
+    { num: 5595, status: 'callback', cp_idx: 1, device: 'Принтер', failure: 'Замятие бумаги', amount: 800, date: '2026-02-20T11:00:00Z' },
+    { num: 5594, status: 'debt', cp_idx: 4, device: 'Ноутбук', failure: 'Не заряжается', amount: 2500, date: '2026-02-18T09:30:00Z' },
+    { num: 5593, status: 'warehouse', cp_idx: 6, device: 'Принтер', failure: 'Не сканирует', amount: 450, date: '2026-02-15T10:00:00Z' },
+    { num: 5592, status: 'closed', cp_idx: 7, device: 'Микроволновка', failure: 'Искрит', amount: 1200, date: '2026-02-12T11:00:00Z' },
+    { num: 5591, status: 'closed', cp_idx: 9, device: 'Телевизор', failure: 'Полосы на экране', amount: 3000, date: '2026-02-10T14:00:00Z' },
   ];
 
   const allData = [...additionalOrders, ...orderData];
@@ -131,12 +132,12 @@ function genOrders(): ServiceOrder[] {
       failure_description: d.failure,
       manager_id: 'u-2',
       manager_name: 'Сванидзе Наиль',
-      engineer_id: d.status !== 'new' ? 'u-3' : undefined,
-      engineer_name: d.status !== 'new' ? 'Зинченко Андрей' : undefined,
+      engineer_id: !['service_center_new', 'in_transit'].includes(d.status) ? 'u-3' : undefined,
+      engineer_name: !['service_center_new', 'in_transit'].includes(d.status) ? 'Зинченко Андрей' : undefined,
       ad_source: mockAdSources[Math.floor(Math.random() * mockAdSources.length)].name,
       total_amount: d.amount,
       discount: d.num === 5612 ? 350 : 0,
-      paid_amount: d.status === 'closed' || d.status === 'issued' ? d.amount : 0,
+      paid_amount: ['closed', 'refused', 'warehouse'].includes(d.status) ? d.amount : 0,
       created_at: d.date,
       updated_at: d.date,
       photos: [],
